@@ -1,6 +1,0 @@
-{
-  "name": "Reza — Portofolio Produk & Web",
-  "description": "Website portofolio pribadi dengan galeri studi kasus interaktif, tampilan detail proyek, dan editor profil langsung.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
