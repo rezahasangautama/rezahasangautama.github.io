@@ -9,11 +9,11 @@ const MIGRATION_V5_KEY = 'reza_portfolio_migration_v5';
 const MIGRATION_V6_KEY = 'reza_portfolio_migration_v6';
 
 const MANIFOLD_MODEL_URL =
-  'https://cdn.jsdelivr.net/gh/rezahasangautama/rezahasangautama.github.io@main/model/Manifold-2P-3rd-Gen.glb';
+  'https://cdn.jsdelivr.net/gh/rezahasangautama/rezahasangautama.github.io@main/Models/Manifold-2P-3rd-Gen.glb';
 const MANIFOLD_MODEL_NAME = 'Manifold-2P-3rd-Gen.glb';
 
 const REMOTE_MODEL_URL =
-  'https://cdn.jsdelivr.net/gh/rezahasangautama/rezahasangautama.github.io@main/model/Remote-AirSus-2P-V2.glb';
+  'https://cdn.jsdelivr.net/gh/rezahasangautama/rezahasangautama.github.io@main/Models/Remote-AirSus-2P-V2.glb';
 const REMOTE_MODEL_NAME = 'Remote-AirSus-2P-V2.glb';
 
 const MANIFOLD_2P_DOC: ProjectDocument = {
