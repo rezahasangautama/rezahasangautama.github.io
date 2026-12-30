@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Check, Copy, Mail, MapPin, MessageCircle, Send } from 'lucide-react';
+import { Check, Copy, Loader2, Mail, MapPin, MessageCircle, Send } from 'lucide-react';
 import { ContactSubmission, ProfileData } from '../types';
 import { EditableText } from './EditableText';
 
@@ -27,6 +27,8 @@ export function ContactSection({
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState(prefillTopic || topicOptions[0]);
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -51,28 +53,96 @@ export function ContactSection({
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) {
+    if (sending) return;
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+    const selectedTopic = effectiveTopic.trim() || 'General Inquiry';
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
       setError('Please enter your name, email address, and a short project note.');
       return;
     }
-    if (!email.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
 
+    // Ignore automated bot submissions silently
+    if (honeypot) {
+      setSubmitted(true);
+      return;
+    }
+
     setError('');
-    onSubmitMessage({
-      name: name.trim(),
-      email: email.trim(),
-      topic: effectiveTopic.trim() || 'General Inquiry',
-      message: message.trim(),
-    });
-    setSubmitted(true);
-    setName('');
-    setEmail('');
-    setMessage('');
+    setSending(true);
+
+    try {
+      const targetEmail = profile.email.trim();
+      const response = await fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: trimmedName,
+            email: trimmedEmail,
+            topic: selectedTopic,
+            message: trimmedMessage,
+            _replyto: trimmedEmail,
+            _subject: `New Portfolio Inquiry — ${selectedTopic}`,
+            _template: 'table',
+          }),
+        }
+      );
+
+      const result = (await response.json().catch(() => null)) as {
+        success?: string | boolean;
+        message?: string;
+      } | null;
+
+      const isSuccess =
+        response.ok &&
+        result?.success !== false &&
+        result?.success !== 'false';
+
+      if (!isSuccess) {
+        const msg = result?.message || '';
+        if (/activation/i.test(msg)) {
+          setError(
+            `This contact form is waiting for email activation. Please email ${targetEmail} directly or reach out via WhatsApp.`
+          );
+        } else {
+          setError(
+            `Unable to send your message right now. Please try again or email ${targetEmail} directly.`
+          );
+        }
+        return;
+      }
+
+      onSubmitMessage({
+        name: trimmedName,
+        email: trimmedEmail,
+        topic: selectedTopic,
+        message: trimmedMessage,
+      });
+      setSubmitted(true);
+      setName('');
+      setEmail('');
+      setMessage('');
+    } catch {
+      setError(
+        `Network error while sending your message. Please email ${profile.email.trim()} directly or reach out via WhatsApp.`
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -86,11 +156,26 @@ export function ContactSection({
                 Have a project in mind? Let&apos;s talk.
               </h2>
               <p className="text-[15px] leading-relaxed text-[#C2C2BC] max-w-md">
-                Open for select{' '}
-                <strong className="font-semibold text-white">
-                  product development, mechanical design, electronics, and embedded systems
-                </strong>{' '}
-                collaborations next quarter. From concept development and CAD design to PCB engineering, prototyping, and functional hardware integration. Share a brief note on scope and timeline—I typically reply within 1–2 business days.
+                {editing ? (
+                  <EditableText
+                    value={profile.availabilityText}
+                    onChange={(v) => onUpdateField('availabilityText', v)}
+                    editing={editing}
+                    multiline
+                    ariaLabel="Edit availability note"
+                  />
+                ) : (
+                  profile.availabilityText.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                    part.startsWith('**') && part.endsWith('**') ? (
+                      <strong key={idx} className="font-semibold text-white">
+                        {part.slice(2, -2)}
+                      </strong>
+                    ) : (
+                      <span key={idx}>{part}</span>
+                    )
+                  )
+                )}{' '}
+                Share a brief note on scope and timeline—I typically reply within 1–2 business days.
               </p>
             </div>
 
@@ -204,10 +289,10 @@ export function ContactSection({
                   <Check className="w-6 h-6" />
                 </div>
                 <h3 className="font-display text-2xl font-semibold text-white">
-                  Message Saved
+                  Message Sent
                 </h3>
                 <p className="text-sm text-[#C2C2BC] max-w-md mx-auto leading-relaxed">
-                  Thanks for reaching out. Your message has been recorded locally in this browser—open Manage Portfolio in the footer anytime to view submitted inquiries.
+                  Thanks for reaching out. Your message has been sent to {profile.email}—expect a reply within 1–2 business days.
                 </p>
                 <div className="pt-2">
                   <button
@@ -221,6 +306,16 @@ export function ContactSection({
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                <input
+                  type="text"
+                  name="_honey"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label htmlFor="contact-name" className="block text-xs font-medium text-[#C2C2BC] mb-2">
@@ -296,14 +391,24 @@ export function ContactSection({
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <p className="text-xs text-[#A8A8A2]">
-                    Form entries are stored locally in this browser for preview.
+                    Messages are sent directly to {profile.email}.
                   </p>
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    disabled={sending}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Send className="w-4 h-4" />
-                    <span>Send Message</span>
+                    {sending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>Send Message</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </form>
