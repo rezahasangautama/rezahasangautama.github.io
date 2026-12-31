@@ -156,26 +156,11 @@ export function ContactSection({
                 Have a project in mind? Let&apos;s talk.
               </h2>
               <p className="text-[15px] leading-relaxed text-[#C2C2BC] max-w-md">
-                {editing ? (
-                  <EditableText
-                    value={profile.availabilityText}
-                    onChange={(v) => onUpdateField('availabilityText', v)}
-                    editing={editing}
-                    multiline
-                    ariaLabel="Edit availability note"
-                  />
-                ) : (
-                  profile.availabilityText.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
-                    part.startsWith('**') && part.endsWith('**') ? (
-                      <strong key={idx} className="font-semibold text-white">
-                        {part.slice(2, -2)}
-                      </strong>
-                    ) : (
-                      <span key={idx}>{part}</span>
-                    )
-                  )
-                )}{' '}
-                Share a brief note on scope and timeline—I typically reply within 1–2 business days.
+                Open for select{' '}
+                <strong className="font-semibold text-white">
+                  product development, mechanical design, electronics, and embedded systems
+                </strong>{' '}
+                collaborations next quarter. From concept development and CAD design to PCB engineering, prototyping, and functional hardware integration. Share a brief note on scope and timeline—I typically reply within 1–2 business days.
               </p>
             </div>
 
