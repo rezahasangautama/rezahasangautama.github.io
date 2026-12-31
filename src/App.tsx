@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Download, Lock, Plus, Unlock } from 'lucide-react';
+import { Check, Download, Plus } from 'lucide-react';
 import { ContactSection } from './components/ContactSection';
 import { CustomizeDrawer } from './components/CustomizeDrawer';
 import { EditableText } from './components/EditableText';
@@ -104,23 +104,10 @@ function stripBlobMedia(data: ProfileData): ProfileData {
   };
 }
 
-const LOCK_STORAGE_KEY = 'reza_portfolio_lock_v1';
-
-function loadStoredLockState(): boolean {
-  try {
-    const raw = window.localStorage.getItem(LOCK_STORAGE_KEY);
-    if (raw === null) return true; // Locked by default to prevent accidental edits
-    return raw === '1';
-  } catch {
-    return true;
-  }
-}
-
 export default function App() {
   const [profile, setProfile] = useState<ProfileData>(() => loadStoredProfile());
   const [messages, setMessages] = useState<ContactSubmission[]>(() => loadStoredMessages());
-  const [isLocked, setIsLocked] = useState<boolean>(() => loadStoredLockState());
-  const [confirmUnlock, setConfirmUnlock] = useState(false);
+  const isLocked = true;
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [openProjectInEditMode, setOpenProjectInEditMode] = useState(false);
@@ -129,17 +116,10 @@ export default function App() {
   const [prefillTopic, setPrefillTopic] = useState('');
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(LOCK_STORAGE_KEY, isLocked ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
-    if (isLocked) {
-      setEditingText(false);
-      setDrawerOpen(false);
-      setOpenProjectInEditMode(false);
-    }
-  }, [isLocked]);
+    setEditingText(false);
+    setDrawerOpen(false);
+    setOpenProjectInEditMode(false);
+  }, []);
 
   // Session media map hydrated from IndexedDB for persistent local .GLB/.GLTF models
   const [sessionProjectMedia, setSessionProjectMedia] = useState<
@@ -572,7 +552,7 @@ export default function App() {
                     Experience
                   </h2>
                   <a
-                    href="/assets/aistudio/Reza_Hasan_Gautama-resume__1__86abb082.pdf"
+                    href="/assets/aistudio/Reza_Hasan_Gautama_Resume_1749837b.pdf"
                     download="Reza_Hasan_Gautama_Resume.pdf"
                     className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
@@ -764,65 +744,6 @@ export default function App() {
             <a href="#services" className="hover:text-white transition-colors">
               Services
             </a>
-            {isLocked ? (
-              confirmUnlock ? (
-                <div className="inline-flex items-center gap-2 text-xs">
-                  <span className="text-[#D4D4CE]">Unlock editing?</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLocked(false);
-                      setConfirmUnlock(false);
-                    }}
-                    className="text-white font-medium underline underline-offset-4 hover:text-[#93C5FD] cursor-pointer"
-                  >
-                    Unlock
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmUnlock(false)}
-                    className="text-[#A8A8A2] hover:text-white cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmUnlock(true)}
-                  className="inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer"
-                  title="Portfolio is locked to prevent accidental edits"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>Locked</span>
-                </button>
-              )
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setEditingText((prev) => !prev)}
-                  className="hover:text-white transition-colors underline underline-offset-4 cursor-pointer"
-                >
-                  {editingText ? 'Done Editing' : 'Edit Page Text'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  className="hover:text-white transition-colors underline underline-offset-4 cursor-pointer"
-                >
-                  Manage Portfolio
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsLocked(true)}
-                  className="inline-flex items-center gap-1.5 text-white font-medium hover:text-[#93C5FD] transition-colors cursor-pointer"
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>Lock Portfolio</span>
-                </button>
-              </>
-            )}
           </div>
         </div>
       </footer>
